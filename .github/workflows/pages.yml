@@ -34,6 +34,18 @@ jobs:
           cp -a source/kobe-kosodate/. _site/
           echo 'kosodate.sobamil.com' > _site/CNAME
           test -f _site/index.html
+      - name: Lighten pages (defer ga.js, preconnect maps)
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          for p in pathlib.Path('_site').glob('*.html'):
+              s = p.read_text(encoding='utf-8', errors='ignore')
+              t = re.sub(r'(<script[^>]*src="assets/ga\.js)(\?v=[^"]*)?(")', r'\1?v=20261224-share\3 defer', s)
+              if p.name == 'index.html' and 'rel="preconnect" href="https://maps.googleapis.com"' not in t:
+                  t = t.replace('</head>', '<link rel="preconnect" href="https://maps.googleapis.com"><link rel="preconnect" href="https://maps.gstatic.com" crossorigin></head>', 1)
+              if t != s:
+                  p.write_text(t, encoding='utf-8')
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
